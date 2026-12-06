@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Yandex Music Fisher 2",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Плейлист одной кнопкой: оригиналы с muzofond/hitmotop, при неуверенности — с Яндекс.Музыки. Теги и обложки всегда из Яндекса.",
   "permissions": [
     "downloads",

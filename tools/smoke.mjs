@@ -184,6 +184,17 @@ function ask(request) {
 await new Promise((resolve) => setTimeout(resolve, 300));
 
 function enqueue() {
+    if (MODE === 'folder') {
+        return ask({
+            type: MessageType.SAVE_FOLDER,
+            files: [
+                'YandexMusic/Каспер/Русич/Каспер - Русич.mp3',
+                'YandexMusic/Каспер/Русич/Каспер - Русич.flac',
+                'Фото/отпуск.jpg',
+                'Другое/Чужой трек.mp3'
+            ]
+        });
+    }
     if (MODE === 'playlist') {
         return ask({ type: MessageType.START, target: { type: 'playlist', key: 'playlist:me:3', ownerLogin: 'me', kind: 3 } });
     }
@@ -235,8 +246,7 @@ async function cycle(label) {
     }
 
     const snapshot = await ask({ type: MessageType.GET_SNAPSHOT, probe: true });
-    const jobs = snapshot.jobs || [];
-    console.log(`${label}: ${JSON.stringify(jobs.map((job) => ({ kind: job.kind, label: job.label, status: job.status, stats: job.stats, errors: job.errors })))}`);
+    const jobs = snapshot.jobs || [];    console.log(`${label}: ${JSON.stringify(jobs.map((job) => ({ kind: job.kind, label: job.label, status: job.status, stats: job.stats, errors: job.errors })))}`);
     console.log(`${label}: файлов ${calls.files.length - before} за ${((Date.now() - started) / 1000).toFixed(1)} с`);
     return jobs;
 }
@@ -249,5 +259,11 @@ if (Number(process.env.REPEAT) > 1) {
 }
 
 [...new Set(calls.files)].slice(0, 12).forEach((file) => console.log('  ', file));
+
+if (MODE === 'folder') {
+    const state = await ask({ type: MessageType.GET_STATE });
+    console.log('состояние папки:', JSON.stringify(state.folder));
+    console.log('снимок:', JSON.stringify(store.folderIndex));
+}
 
 process.exit(0);

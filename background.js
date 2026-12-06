@@ -1203,6 +1203,27 @@
             this.#statuses.announce();
         }
 
+        async folderSnapshot() {
+            const stored = await browser.storage.local.get('folderIndex');
+            const snapshot = stored.folderIndex;
+            if (!snapshot || !Array.isArray(snapshot.files)) return { at: null, files: 0 };
+            return { at: snapshot.at || null, files: snapshot.files.length };
+        }
+
+        async saveFolderSnapshot(paths) {
+            const settings = await this.settings();
+            const base = String(settings.folder || '').replace(/^[\\/]+|[\\/]+$/g, '');
+            const files = (paths || [])
+                .map((path) => String(path || '').replace(/\\/g, '/'))
+                .filter((path) => /\.(mp3|flac)$/i.test(path))
+                .filter((path) => !base
+                    || path.startsWith(`${base}/`)
+                    || path.includes(`/${base}/`));
+            const snapshot = { at: Clock.now(), base, files };
+            await browser.storage.local.set({ folderIndex: snapshot });
+            return { at: snapshot.at, files: files.length };
+        }
+
         snapshot() {
             const active = this.#queue.active;
             return {
@@ -1383,6 +1404,7 @@
         constructor() {
             this.#routes.set(MessageType.GET_STATE, async () => ({
                 settings: (await this.#engine.settings()).plain,
+                folder: await this.#engine.folderSnapshot(),
                 ...this.#engine.snapshot()
             }));
             this.#routes.set(MessageType.GET_SNAPSHOT, async (request) => {
@@ -1430,6 +1452,9 @@
                 await this.#engine.resetDone();
                 return { ok: true };
             });
+            this.#routes.set(MessageType.SAVE_FOLDER, async (request) => ({
+                folder: await this.#engine.saveFolderSnapshot(request.files)
+            }));
         }
 
         async run() {

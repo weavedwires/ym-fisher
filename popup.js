@@ -46,6 +46,7 @@
         async load() {
             const response = await browser.runtime.sendMessage({ type: MessageType.GET_STATE });
             if (response && response.settings) this.fill(response.settings);
+            return response || null;
         }
 
         async save() {
@@ -59,18 +60,13 @@
 
     class FolderIndex {
         static #KEY = 'folderIndex';
-        static #AUDIO = /\.(mp3|flac)$/i;
-        #form;
-        #input = document.getElementById('folderPicker');
-        #button = document.getElementById('pickFolder');
+        #button = document.getElementById('openFolder');
         #clear = document.getElementById('clearFolder');
         #info = document.getElementById('folderInfo');
 
-        constructor(form) {
-            this.#form = form;
-            this.#button.addEventListener('click', () => this.#input.click());
+        constructor() {
+            this.#button.addEventListener('click', () => this.#open());
             this.#clear.addEventListener('click', () => this.#reset());
-            this.#input.addEventListener('change', () => this.#save());
         }
 
         async load() {
@@ -78,24 +74,8 @@
             this.#render(stored[FolderIndex.#KEY] || null);
         }
 
-        #base() {
-            return String(this.#form.read().folder || '').replace(/^[\\/]+|[\\/]+$/g, '');
-        }
-
-        #relevant(path) {
-            if (!FolderIndex.#AUDIO.test(path)) return false;
-            const base = this.#base();
-            if (!base) return true;
-            return path.startsWith(`${base}/`) || path.includes(`/${base}/`);
-        }
-
-        async #save() {
-            const files = [...(this.#input.files || [])]
-                .map((file) => String(file.webkitRelativePath || file.name).replace(/\\/g, '/'))
-                .filter((path) => this.#relevant(path));
-            const snapshot = { at: Date.now(), base: this.#base(), files };
-            await browser.storage.local.set({ [FolderIndex.#KEY]: snapshot });
-            this.#render(snapshot);
+        async #open() {
+            await browser.tabs.create({ url: browser.runtime.getURL('folder.html') });
         }
 
         async #reset() {
@@ -284,9 +264,10 @@
     class Popup {
         #form = new SettingsForm();
         #jobs = new JobsView();
-        #folders = new FolderIndex(this.#form);
+        #folders = new FolderIndex();
         #report = document.getElementById('report');
         #diagnostics = new Diagnostics(this.#report);
+        #hasFolder = true;
 
         constructor() {
             document.getElementById('recursive').addEventListener('click', () => this.#startRecursive());
@@ -296,7 +277,8 @@
 
         async init() {
             try {
-                await this.#form.load();
+                const state = await this.#form.load();
+                this.#hasFolder = Boolean(state && state.folder && state.folder.files);
             } catch (error) {
                 this.#report.textContent = `настройки недоступны: ${error.message}`;
             }
@@ -314,6 +296,9 @@
                     depth: this.#form.depth
                 });
                 if (response && response.error) throw new Error(response.error);
+                if (!this.#hasFolder) {
+                    await browser.tabs.create({ url: browser.runtime.getURL('folder.html') });
+                }
                 await this.#jobs.refresh();
             } catch (error) {
                 this.#jobs.notice(`не удалось добавить: ${error.message}`);

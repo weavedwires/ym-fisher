@@ -392,6 +392,52 @@
         }
     }
 
+    class FolderPrompt {
+        #input;
+        #pending = null;
+        #resolve = null;
+
+        constructor() {
+            this.#input = document.createElement('input');
+            this.#input.type = 'file';
+            this.#input.webkitdirectory = true;
+            this.#input.multiple = true;
+            this.#input.style.display = 'none';
+            this.#input.addEventListener('change', () => this.#settle(FolderPrompt.#paths(this.#input)));
+            document.body.appendChild(this.#input);
+            window.addEventListener('focus', () => {
+                if (!this.#pending) return;
+                setTimeout(() => this.#settle(null), 700);
+            });
+        }
+
+        static #paths(input) {
+            return [...(input.files || [])].map((file) => String(file.webkitRelativePath || file.name));
+        }
+
+        get pending() {
+            return Boolean(this.#pending);
+        }
+
+        ask() {
+            if (this.#pending) return this.#pending;
+            this.#pending = new Promise((resolve) => {
+                this.#resolve = resolve;
+                this.#input.value = '';
+                this.#input.click();
+            });
+            return this.#pending;
+        }
+
+        #settle(files) {
+            if (!this.#resolve) return;
+            const resolve = this.#resolve;
+            this.#resolve = null;
+            this.#pending = null;
+            resolve(files);
+        }
+    }
+
     class MessageService {
         #api = YandexApi.shared();
         #page;
@@ -508,6 +554,8 @@
         #buttonType = null;
         #buttonKey = null;
         #board = null;
+        #folder = new FolderPrompt();
+        #needFolder = false;
         #scanTimer = null;
 
         start() {
@@ -517,6 +565,7 @@
             setInterval(() => this.poll(), 1500);
             const boot = () => {
                 this.scan();
+                this.loadFolderState();
                 this.poll();
             };
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
@@ -610,10 +659,35 @@
             this.#buttonKey = null;
         }
 
+        async loadFolderState() {
+            try {
+                const state = await browser.runtime.sendMessage({ type: MessageType.GET_STATE });
+                const settings = (state && state.settings) || {};
+                const files = state && state.folder ? state.folder.files : 0;
+                this.#needFolder = settings.skipDone !== false && !files;
+            } catch (error) {
+                this.#needFolder = false;
+            }
+        }
+
+        async #askFolder() {
+            const files = await this.#folder.ask();
+            if (!files || !files.length) return;
+            try {
+                await browser.runtime.sendMessage({ type: MessageType.SAVE_FOLDER, files });
+                this.#needFolder = false;
+            } catch (error) {
+                console.warn('ymf2 folder:', error.message);
+            }
+        }
+
         async #start() {
             const target = PageTarget.parse(location.pathname);
             if (!target) throw new Error('не понял, что скачивать на этой странице');
             target.label = PageLabel.read();
+
+            if (this.#needFolder) await this.#askFolder();
+
             const response = await browser.runtime.sendMessage({ type: MessageType.START, target });
             if (response && response.error) throw new Error(response.error);
             await this.poll();
