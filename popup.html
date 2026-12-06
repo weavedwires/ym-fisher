@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <style>
+        body { width: 320px; margin: 0; padding: 14px; font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #1b1b1f; color: #eee; }
+        h1 { font-size: 14px; margin: 0 0 10px; }
+        label { display: block; margin: 9px 0 3px; color: #9a9a9a; }
+        input[type=text], input[type=number] { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 6px; border: 1px solid #3a3a42; background: #26262c; color: #fff; }
+        .row { display: flex; gap: 8px; }
+        .row > div { flex: 1; }
+        .check { display: flex; gap: 8px; align-items: center; margin-top: 10px; color: #ccc; }
+        select { width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 6px; border: 1px solid #3a3a42; background: #26262c; color: #fff; }
+        .actions { display: flex; gap: 8px; margin-top: 14px; }
+        button { flex: 1; padding: 8px; border: 0; border-radius: 8px; background: #3a3a42; color: #fff; font-weight: 600; cursor: pointer; }
+        button:hover { background: #4a4a54; }
+        button:disabled { opacity: .55; cursor: default; }
+        button.secondary { flex: 0 0 76px; background: #2b2b32; color: #bbb; }
+        #progress { margin-top: 10px; color: #bbb; font-size: 11.5px; }
+        .job { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; }
+        .job span { flex: 1; word-break: break-word; }
+        button.job-cancel { flex: 0 0 20px; padding: 0; height: 18px; line-height: 1; background: #2b2b32; color: #bbb; }
+        button.job-cancel:hover { background: #4a4a54; }
+        #report { margin-top: 12px; padding-top: 10px; border-top: 1px solid #333; color: #bbb; white-space: pre-line; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+    </style>
+</head>
+<body>
+    <h1>Yandex Music Fisher 2</h1>
+    <label>Папка</label>
+    <input id="folder" type="text" value="YandexMusic">
+    <div class="row">
+        <div>
+            <label>Порог совпадения</label>
+            <input id="threshold" type="number" min="0.5" max="0.99" step="0.01" value="0.72">
+        </div>
+        <div>
+            <label>Потоков</label>
+            <input id="workers" type="number" min="1" max="8" step="1" value="2">
+        </div>
+    </div>
+    <div class="row">
+        <div>
+            <label>Таймаут источника, мс</label>
+            <input id="sourceTimeout" type="number" min="200" max="30000" step="100" value="2000">
+        </div>
+    </div>
+    <div class="check"><input id="preferLossless" type="checkbox"> <span>Предпочитать lossless</span></div>
+    <div class="check"><input id="skipDone" type="checkbox" checked> <span>Не скачивать уже скачанные</span></div>
+    <label>Очередь выгрузки</label>
+    <select id="depth">
+        <option value="1">Глубина 1 — альбомы лайкнутых треков</option>
+        <option value="2">Глубина 2 — плюс остальные альбомы их артистов</option>
+    </select>
+    <div class="actions">
+        <button id="recursive">Скачать рекурсивно</button>
+        <button id="stop" class="secondary">Стоп</button>
+    </div>
+    <div id="progress"></div>
+    <div class="actions">
+        <button id="diagnose">Проверить</button>
+    </div>
+    <div id="report"></div>
+    <script src="lib/util.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>
