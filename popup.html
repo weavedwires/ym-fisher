@@ -17,6 +17,7 @@
         button:disabled { opacity: .55; cursor: default; }
         button.secondary { flex: 0 0 76px; background: #2b2b32; color: #bbb; }
         #progress { margin-top: 10px; color: #bbb; font-size: 11.5px; }
+        .hint { margin-top: 6px; color: #9a9a9a; font-size: 11.5px; }
         .job { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; }
         .job span { flex: 1; word-break: break-word; }
         button.job-cancel { flex: 0 0 20px; padding: 0; height: 18px; line-height: 1; background: #2b2b32; color: #bbb; }
@@ -46,6 +47,13 @@
     </div>
     <div class="check"><input id="preferLossless" type="checkbox"> <span>Предпочитать lossless</span></div>
     <div class="check"><input id="skipDone" type="checkbox" checked> <span>Не скачивать уже скачанные</span></div>
+    <label>Папка загрузок</label>
+    <div class="actions">
+        <button id="pickFolder">Указать папку</button>
+        <button id="clearFolder" class="secondary">Сбросить</button>
+    </div>
+    <input id="folderPicker" type="file" webkitdirectory directory multiple hidden>
+    <div id="folderInfo" class="hint"></div>
     <label>Очередь выгрузки</label>
     <select id="depth">
         <option value="1">Глубина 1 — альбомы лайкнутых треков</option>

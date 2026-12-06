@@ -79,6 +79,14 @@ const store = {
 
 let listener = null;
 
+if (process.env.FAKE_FOLDER) {
+    store.folderIndex = {
+        at: Date.now(),
+        base: 'YandexMusic',
+        files: ['YandexMusic/Каспер/Русич/Каспер - Русич.mp3']
+    };
+}
+
 globalThis.browser = {
     storage: {
         local: {

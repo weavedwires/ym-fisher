@@ -57,6 +57,63 @@
         }
     }
 
+    class FolderIndex {
+        static #KEY = 'folderIndex';
+        static #AUDIO = /\.(mp3|flac)$/i;
+        #form;
+        #input = document.getElementById('folderPicker');
+        #button = document.getElementById('pickFolder');
+        #clear = document.getElementById('clearFolder');
+        #info = document.getElementById('folderInfo');
+
+        constructor(form) {
+            this.#form = form;
+            this.#button.addEventListener('click', () => this.#input.click());
+            this.#clear.addEventListener('click', () => this.#reset());
+            this.#input.addEventListener('change', () => this.#save());
+        }
+
+        async load() {
+            const stored = await browser.storage.local.get(FolderIndex.#KEY);
+            this.#render(stored[FolderIndex.#KEY] || null);
+        }
+
+        #base() {
+            return String(this.#form.read().folder || '').replace(/^[\\/]+|[\\/]+$/g, '');
+        }
+
+        #relevant(path) {
+            if (!FolderIndex.#AUDIO.test(path)) return false;
+            const base = this.#base();
+            if (!base) return true;
+            return path.startsWith(`${base}/`) || path.includes(`/${base}/`);
+        }
+
+        async #save() {
+            const files = [...(this.#input.files || [])]
+                .map((file) => String(file.webkitRelativePath || file.name).replace(/\\/g, '/'))
+                .filter((path) => this.#relevant(path));
+            const snapshot = { at: Date.now(), base: this.#base(), files };
+            await browser.storage.local.set({ [FolderIndex.#KEY]: snapshot });
+            this.#render(snapshot);
+        }
+
+        async #reset() {
+            await browser.storage.local.remove(FolderIndex.#KEY);
+            this.#render(null);
+        }
+
+        #render(snapshot) {
+            if (!snapshot || !snapshot.files.length) {
+                this.#info.textContent = 'папка не указана — сверяюсь с историей загрузок';
+                return;
+            }
+            const at = new Date(snapshot.at);
+            const stamp = `${String(at.getDate()).padStart(2, '0')}.${String(at.getMonth() + 1).padStart(2, '0')} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+            this.#info.textContent = `снимок папки: ${snapshot.files.length} файлов, ${stamp}`;
+        }
+    }
+
     class JobsView {
         static #NOTICE_LIFETIME = 6000;
         #list = document.getElementById('progress');
@@ -227,6 +284,7 @@
     class Popup {
         #form = new SettingsForm();
         #jobs = new JobsView();
+        #folders = new FolderIndex(this.#form);
         #report = document.getElementById('report');
         #diagnostics = new Diagnostics(this.#report);
 
@@ -242,6 +300,7 @@
             } catch (error) {
                 this.#report.textContent = `настройки недоступны: ${error.message}`;
             }
+            await this.#folders.load();
             await this.#jobs.refresh();
             setInterval(() => this.#jobs.refresh(), 1000);
         }

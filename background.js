@@ -194,20 +194,29 @@
                 const items = (await browser.downloads.search({})) || [];
                 items.forEach((item) => {
                     if (item.state !== 'complete' || item.exists === false) return;
-                    const path = DownloadIndex.#normalize(item.filename);
-                    const base = DownloadIndex.#baseOf(path);
-                    const folder = DownloadIndex.#folderOf(path);
-                    if (!base || !folder) return;
-                    const known = this.#folders.get(base);
-                    if (known) known.add(folder);
-                    else this.#folders.set(base, new Set([folder]));
+                    this.#add(item.filename);
                 });
+                const stored = await browser.storage.local.get('folderIndex');
+                const snapshot = stored.folderIndex;
+                if (snapshot && Array.isArray(snapshot.files)) {
+                    snapshot.files.forEach((path) => this.#add(path));
+                }
                 this.#loaded = true;
             } catch (error) {
                 console.warn('downloads index:', error.message);
                 this.#loaded = false;
             }
             return this;
+        }
+
+        #add(path) {
+            const normalized = DownloadIndex.#normalize(path);
+            const base = DownloadIndex.#baseOf(normalized);
+            const folder = DownloadIndex.#folderOf(normalized);
+            if (!base || !folder) return;
+            const known = this.#folders.get(base);
+            if (known) known.add(folder);
+            else this.#folders.set(base, new Set([folder]));
         }
 
         has(relativePath) {
