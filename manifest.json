@@ -1,0 +1,51 @@
+{
+  "manifest_version": 2,
+  "name": "Yandex Music Fisher 2",
+  "version": "2.0.1",
+  "description": "Плейлист одной кнопкой: оригиналы с muzofond/hitmotop, при неуверенности — с Яндекс.Музыки. Теги и обложки всегда из Яндекса.",
+  "permissions": [
+    "downloads",
+    "storage",
+    "tabs",
+    "https://music.yandex.ru/*",
+    "https://api.music.yandex.ru/*",
+    "https://*.yandex.net/*",
+    "https://*.muzofond.fm/*",
+    "https://rus.hitmotop.com/*"
+  ],
+  "background": {
+    "scripts": [
+      "lib/util.js",
+      "lib/id3.js",
+      "lib/sources.js",
+      "lib/ym.js",
+      "lib/queue.js",
+      "background.js"
+    ],
+    "persistent": true
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://music.yandex.ru/*"
+      ],
+      "js": [
+        "lib/util.js",
+        "lib/id3.js",
+        "lib/ym.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_action": {
+    "default_popup": "popup.html",
+    "default_title": "Yandex Music Fisher 2"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "ym-fisher2@wwire.su",
+      "strict_min_version": "115.0"
+    }
+  }
+}
