@@ -856,7 +856,7 @@
             try {
                 await Downloads.save(bytes, filename, codec);
             } catch (error) {
-                this.#reject(track, `save: ${error.message}`);
+                this.#reject(track, `save ${filename}: ${error.message}`);
                 return;
             }
 
